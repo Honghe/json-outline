@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Outline</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface2: #f0f1f3;
+    --border: #dde0e6;
+    --accent: #16a34a;
+    --accent2: #0284c7;
+    --accent3: #db2777;
+    --text: #1e2330;
+    --text2: #4b5563;
+    --text3: #9ca3af;
+    --key: #0369a1;
+    --obj: #b45309;
+    --arr: #7c3aed;
+    --str: #15803d;
+    --num: #c2410c;
+    --bool: #dc2626;
+    --null: #6b7280;
+    --copied: #16a34a;
+    --depth0: #16a34a;
+    --depth1: #0284c7;
+    --depth2: #7c3aed;
+    --depth3: #c2410c;
+    --depth4: #db2777;
+    --depth5: #b45309;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 20px 28px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .logo {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text2); font-weight: 400; }
+
+  .header-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { background: #15803d; }
+
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    overflow: hidden;
+    height: calc(100vh - 61px);
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+  }
+
+  .panel:last-child { border-right: none; }
+
+  .panel-header {
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .panel-header .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .panel-actions { margin-left: auto; display: flex; gap: 6px; }
+
+  textarea {
+    flex: 1;
+    background: var(--surface);
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    padding: 16px;
+    resize: none;
+    caret-color: var(--accent);
+  }
+
+  textarea::placeholder { color: var(--text3); }
+
+  .outline-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .depth-controls {
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .depth-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .depth-btn {
+    padding: 3px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .depth-btn:hover, .depth-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(22, 163, 74, 0.08);
+  }
+
+  .depth-btn.active { font-weight: 600; }
+
+  .copy-all-btn {
+    margin-left: auto;
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+
+  .copy-all-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .copy-all-btn.flash { border-color: var(--accent); color: var(--accent); background: rgba(22,163,74,0.08); }
+
+  .outline-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 0;
+    background: var(--bg);
+  }
+
+  .outline-scroll::-webkit-scrollbar { width: 4px; }
+  .outline-scroll::-webkit-scrollbar-track { background: transparent; }
+  .outline-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .outline-item {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 2px 0;
+    cursor: pointer;
+    transition: background 0.1s;
+    position: relative;
+    group: true;
+  }
+
+  .outline-item:hover { background: rgba(0,0,0,0.03); }
+  .outline-item:hover .item-copy { opacity: 1; }
+
+  .indent-guides {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .indent-guide {
+    width: 20px;
+    height: 100%;
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .indent-guide::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .toggle-btn {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text3);
+    font-size: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-right: 6px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .item-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 500;
+    flex: 1;
+    padding: 3px 8px 3px 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-type {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+
+  .item-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: var(--text3);
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-right: 4px;
+  }
+
+  .item-copy {
+    opacity: 0;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text3);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-right: 12px;
+    flex-shrink: 0;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+  }
+
+  .item-copy:hover { border-color: var(--accent2); color: var(--accent2); }
+  .item-copy.flash { border-color: var(--accent); color: var(--accent); opacity: 1; }
+
+  .type-obj { color: var(--obj); }
+  .type-arr { color: var(--arr); }
+  .type-str { color: var(--str); }
+  .type-num { color: var(--num); }
+  .type-bool { color: var(--bool); }
+  .type-null { color: var(--null); }
+
+  .path-badge {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text3);
+    margin-right: 12px;
+    padding: 1px 4px;
+    background: var(--surface2);
+    border-radius: 3px;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text3);
+    font-size: 13px;
+    padding: 40px;
+    text-align: center;
+  }
+
+  .empty-icon {
+    font-size: 32px;
+    opacity: 0.4;
+  }
+
+  .error-bar {
+    padding: 8px 16px;
+    background: rgba(248, 113, 113, 0.1);
+    border-top: 1px solid rgba(248, 113, 113, 0.3);
+    color: #f87171;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+
+  .stats-bar {
+    padding: 6px 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .stat { display: flex; align-items: center; gap: 4px; }
+  .stat-val { color: var(--accent); font-weight: 600; }
+
+  .depth-color-0 { color: var(--depth0); }
+  .depth-color-1 { color: var(--depth1); }
+  .depth-color-2 { color: var(--depth2); }
+  .depth-color-3 { color: var(--depth3); }
+  .depth-color-4 { color: var(--depth4); }
+  .depth-color-5 { color: var(--depth5); }
+
+  .collapsed-children {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    margin-left: 2px;
+  }
+
+  .sample-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sample-btn {
+    padding: 3px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text3);
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    transition: all 0.15s;
+  }
+
+  .sample-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">JSON <span>Outline</span></div>
+  <div class="header-actions">
+    <button class="btn" onclick="clearAll()">清空</button>
+    <button class="btn primary" onclick="parseJSON()">解析 →</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- Left: Input -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="dot"></div>
+      INPUT
+    </div>
+    <div class="sample-btns">
+      <span style="font-size:11px;color:var(--text3);align-self:center">示例：</span>
+      <button class="sample-btn" onclick="loadSample('simple')">简单对象</button>
+      <button class="sample-btn" onclick="loadSample('nested')">深层嵌套</button>
+      <button class="sample-btn" onclick="loadSample('array')">数组结构</button>
+    </div>
+    <textarea id="input" placeholder='粘贴 JSON 数据，或点击右上角"解析"按钮...' oninput="onInput()"></textarea>
+    <div id="error-bar" class="error-bar" style="display:none"></div>
+  </div>
+
+  <!-- Right: Outline -->
+  <div class="panel outline-panel">
+    <div class="panel-header">
+      <div class="dot" style="background:var(--accent2)"></div>
+      OUTLINE
+    </div>
+    <div class="depth-controls">
+      <span class="depth-label">层级</span>
+      <button class="depth-btn active" onclick="setMaxDepth(1)" id="d1">1</button>
+      <button class="depth-btn" onclick="setMaxDepth(2)" id="d2">2</button>
+      <button class="depth-btn" onclick="setMaxDepth(3)" id="d3">3</button>
+      <button class="depth-btn" onclick="setMaxDepth(4)" id="d4">4</button>
+      <button class="depth-btn" onclick="setMaxDepth(99)" id="dall">全部</button>
+      <button class="copy-all-btn" id="copyOutlineBtn" onclick="copyOutline()">复制 Outline</button>
+      <button class="copy-all-btn" id="copyAllBtn" onclick="copyAll()">复制全部路径</button>
+    </div>
+    <div class="outline-scroll" id="outline">
+      <div class="empty-state">
+        <div class="empty-icon">⬡</div>
+        <div>粘贴 JSON 后自动解析</div>
+        <div style="font-size:11px;color:var(--text3)">或点击右上角「解析」按钮</div>
+      </div>
+    </div>
+    <div class="stats-bar" id="statsBar" style="display:none">
+      <div class="stat">节点 <span class="stat-val" id="statNodes">0</span></div>
+      <div class="stat">最大深度 <span class="stat-val" id="statDepth">0</span></div>
+      <div class="stat">Keys <span class="stat-val" id="statKeys">0</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let parsedData = null;
+let maxDepth = 1;
+let collapsedPaths = new Set();
+let allPaths = [];
+let renderedItems = [];
+let stats = { nodes: 0, maxDepth: 0, keys: 0 };
+
+const SAMPLES = {
+  simple: `{
+  "name": "Alice",
+  "age": 28,
+  "email": "alice@example.com",
+  "active": true,
+  "score": null
+}`,
+  nested: `{
+  "user": {
+    "id": 1001,
+    "profile": {
+      "name": "Bob",
+      "avatar": "https://cdn.example.com/avatar.png",
+      "address": {
+        "city": "Shanghai",
+        "zip": "200000",
+        "country": "CN"
+      }
+    },
+    "settings": {
+      "theme": "dark",
+      "lang": "zh-CN",
+      "notifications": {
+        "email": true,
+        "sms": false,
+        "push": true
+      }
+    }
+  },
+  "meta": {
+    "version": "2.1.0",
+    "timestamp": 1710000000
+  }
+}`,
+  array: `{
+  "products": [
+    {
+      "id": 1,
+      "name": "Widget Pro",
+      "price": 29.99,
+      "tags": ["sale", "featured"],
+      "stock": { "quantity": 150, "warehouse": "A" }
+    },
+    {
+      "id": 2,
+      "name": "Gadget Plus",
+      "price": 49.99,
+      "tags": ["new"],
+      "stock": { "quantity": 80, "warehouse": "B" }
+    }
+  ],
+  "total": 2,
+  "page": 1
+}`
+};
+
+function loadSample(name) {
+  document.getElementById('input').value = SAMPLES[name];
+  parseJSON();
+}
+
+function onInput() {
+  const val = document.getElementById('input').value.trim();
+  if (val) parseJSON();
+}
+
+function clearAll() {
+  document.getElementById('input').value = '';
+  parsedData = null;
+  allPaths = [];
+  document.getElementById('outline').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">⬡</div>
+      <div>粘贴 JSON 后自动解析</div>
+    </div>`;
+  document.getElementById('error-bar').style.display = 'none';
+  document.getElementById('statsBar').style.display = 'none';
+}
+
+function parseJSON() {
+  const raw = document.getElementById('input').value.trim();
+  if (!raw) return;
+  const errBar = document.getElementById('error-bar');
+  try {
+    parsedData = JSON.parse(raw);
+    errBar.style.display = 'none';
+    collapsedPaths.clear();
+    stats = { nodes: 0, maxDepth: 0, keys: 0 };
+    allPaths = [];
+    renderOutline();
+  } catch(e) {
+    errBar.textContent = '解析错误：' + e.message;
+    errBar.style.display = 'block';
+  }
+}
+
+function setMaxDepth(d) {
+  maxDepth = d;
+  document.querySelectorAll('.depth-btn').forEach(b => b.classList.remove('active'));
+  const id = d === 99 ? 'dall' : `d${d}`;
+  document.getElementById(id)?.classList.add('active');
+  if (parsedData !== null) renderOutline();
+}
+
+function getType(val) {
+  if (val === null) return 'null';
+  if (Array.isArray(val)) return 'array';
+  return typeof val;
+}
+
+function getTypeLabel(val) {
+  const t = getType(val);
+  if (t === 'object') return '{}';
+  if (t === 'array') return `[${val.length}]`;
+  if (t === 'string') return '"str"';
+  if (t === 'number') return '123';
+  if (t === 'boolean') return val ? 'true' : 'false';
+  return 'null';
+}
+
+function getValPreview(val) {
+  const t = getType(val);
+  if (t === 'object') return `{${Object.keys(val).length} keys}`;
+  if (t === 'array') return `[${val.length} items]`;
+  if (t === 'string') return `"${val.length > 20 ? val.slice(0,20)+'…' : val}"`;
+  if (t === 'boolean') return String(val);
+  if (t === 'null') return 'null';
+  return String(val);
+}
+
+function getTypeClass(val) {
+  const t = getType(val);
+  return `type-${t === 'object' ? 'obj' : t === 'array' ? 'arr' : t}`;
+}
+
+function buildItems(data, path, depth, parentKey) {
+  const items = [];
+  stats.nodes++;
+  if (depth > stats.maxDepth) stats.maxDepth = depth;
+
+  const type = getType(data);
+  const isExpandable = type === 'object' || type === 'array';
+  const pathStr = path || 'root';
+
+  if (isExpandable) {
+    const keys = type === 'object' ? Object.keys(data) : data.map((_,i) => i);
+    const childCount = keys.length;
+
+    items.push({ path: pathStr, key: parentKey ?? 'root', val: data, depth, isExpandable, childCount });
+    stats.keys++;
+
+    const isCollapsed = collapsedPaths.has(pathStr);
+    if (!isCollapsed && depth < maxDepth) {
+      keys.forEach(k => {
+        const childPath = path ? `${path}.${k}` : String(k);
+        const childItems = buildItems(data[k], childPath, depth + 1, k);
+        items.push(...childItems);
+      });
+    }
+  } else {
+    if (depth <= maxDepth) {
+      items.push({ path: pathStr, key: parentKey ?? 'root', val: data, depth, isExpandable: false });
+      stats.keys++;
+    }
+  }
+  return items;
+}
+
+function renderOutline() {
+  if (parsedData === null) return;
+  stats = { nodes: 0, maxDepth: 0, keys: 0 };
+  allPaths = [];
+
+  const items = buildItems(parsedData, '', 1, 'root');
+  renderedItems = items;
+  allPaths = items.map(i => i.path).filter(p => p !== 'root');
+
+  const container = document.getElementById('outline');
+
+  if (items.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div>空对象</div></div>';
+    return;
+  }
+
+  container.innerHTML = items.map((item, idx) => {
+    const depthClass = `depth-color-${Math.min(item.depth - 1, 5)}`;
+    const typeClass = getTypeClass(item.val);
+    const isCollapsed = collapsedPaths.has(item.path);
+    const indents = [];
+    for (let i = 1; i < item.depth; i++) {
+      indents.push(`<div class="indent-guide"></div>`);
+    }
+
+    const toggleBtn = item.isExpandable
+      ? `<div class="toggle-btn" onclick="toggleCollapse('${item.path}', event)">${isCollapsed ? '+' : '−'}</div>`
+      : `<div style="width:20px;flex-shrink:0"></div>`;
+
+    const typeLabel = getTypeLabel(item.val);
+    const valPreview = !item.isExpandable ? `<span class="item-val ${typeClass}">${getValPreview(item.val)}</span>` : '';
+    const collapsedInfo = item.isExpandable && isCollapsed
+      ? `<span class="collapsed-children">… ${item.childCount}</span>` : '';
+    const pathDisplay = item.path && item.path !== 'root'
+      ? `<span class="path-badge">${item.path}</span>` : '';
+
+    return `
+      <div class="outline-item" data-path="${item.path}" data-idx="${idx}">
+        <div class="indent-guides">${indents.join('')}</div>
+        ${toggleBtn}
+        <span class="item-key ${depthClass}">${item.key}</span>
+        ${collapsedInfo}
+        <span class="item-type ${typeClass}">${typeLabel}</span>
+        ${valPreview}
+        ${pathDisplay}
+        <button class="item-copy" onclick="copyPath('${item.path}', this)">复制路径</button>
+      </div>`;
+  }).join('');
+
+  document.getElementById('statsBar').style.display = 'flex';
+  document.getElementById('statNodes').textContent = stats.nodes;
+  document.getElementById('statDepth').textContent = stats.maxDepth;
+  document.getElementById('statKeys').textContent = items.length;
+}
+
+function toggleCollapse(path, e) {
+  e.stopPropagation();
+  if (collapsedPaths.has(path)) collapsedPaths.delete(path);
+  else collapsedPaths.add(path);
+  renderOutline();
+}
+
+function copyPath(path, btn) {
+  navigator.clipboard.writeText(path).then(() => {
+    btn.textContent = '已复制!';
+    btn.classList.add('flash');
+    setTimeout(() => {
+      btn.textContent = '复制路径';
+      btn.classList.remove('flash');
+    }, 1200);
+  });
+}
+
+function copyOutline() {
+  const container = document.getElementById('outline');
+  const domItems = container.querySelectorAll('.outline-item');
+  if (!domItems.length) return;
+
+  const lines = [];
+  domItems.forEach(el => {
+    const depth = parseInt(el.dataset.idx >= 0 ? 1 : 1); // unused, get from indent guides
+    const indentCount = el.querySelectorAll('.indent-guide').length;
+    const keyEl = el.querySelector('.item-key');
+    const typeEl = el.querySelector('.item-type');
+    const valEl = el.querySelector('.item-val');
+    const collapsedEl = el.querySelector('.collapsed-children');
+
+    if (!keyEl) return;
+    const key = keyEl.textContent.trim();
+    const type = typeEl ? typeEl.textContent.trim() : '';
+    const val = valEl ? valEl.textContent.trim() : '';
+    const collapsed = collapsedEl ? collapsedEl.textContent.trim() : '';
+
+    let suffix = '';
+    if (collapsed) {
+      suffix = ' ' + collapsed;
+    } else if (val) {
+      suffix = ': ' + val;
+    } else if (type) {
+      suffix = ' ' + type;
+    }
+
+    const indent = '  '.repeat(indentCount);
+    const bullet = indentCount === 0 ? '• ' : '└─ ';
+    lines.push(`${indent}${bullet}${key}${suffix}`);
+  });
+
+  const text = lines.join('\n');
+
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyOutlineBtn');
+    btn.textContent = '✓ 已复制！';
+    btn.classList.add('flash');
+    setTimeout(() => {
+      btn.textContent = '复制 Outline';
+      btn.classList.remove('flash');
+    }, 1500);
+  });
+}
+
+
+function copyAll() {
+  const lines = [];
+  const container = document.getElementById('outline');
+  const items = container.querySelectorAll('.outline-item');
+  items.forEach(item => {
+    const path = item.dataset.path;
+    if (path && path !== '') lines.push(path);
+  });
+  const text = lines.join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyAllBtn');
+    btn.textContent = '✓ 已复制！';
+    btn.classList.add('flash');
+    setTimeout(() => {
+      btn.textContent = '复制全部路径';
+      btn.classList.remove('flash');
+    }, 1500);
+  });
+}
+</script>
+</body>
+</html>
